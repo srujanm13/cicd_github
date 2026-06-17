@@ -1,0 +1,8 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="CICD Test Suite" parallel="methods" thread-count="3">
+  <test name="Login Tests">
+    <classes>
+      <class name="com.credera.testcases.LoginTest"/>
+    </classes>
+  </test>
+</suite>
