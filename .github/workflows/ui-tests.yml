@@ -1,0 +1,71 @@
+name: UI Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser to run tests against
+        required: true
+        default: chrome
+        type: choice
+        options:
+          - chrome
+          - firefox
+          - edge
+      env:
+        description: Application environment
+        required: true
+        default: qa
+        type: choice
+        options:
+          - qa
+          - stg
+          - prod
+      headless:
+        description: Run browser in headless mode
+        required: true
+        default: true
+        type: boolean
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  test:
+    name: Test - ${{ github.event.inputs.browser || 'chrome' }} / ${{ github.event.inputs.env || 'qa' }}
+    runs-on: ubuntu-latest
+
+    env:
+      BROWSER: ${{ github.event.inputs.browser || 'chrome' }}
+      TEST_ENV: ${{ github.event.inputs.env || 'qa' }}
+      HEADLESS: ${{ github.event.inputs.headless || 'true' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      - name: Run TestNG suite
+        run: |
+          xvfb-run -a mvn clean test -Denv="${TEST_ENV}" -Dbrowser="${BROWSER}" -Dheadless="${HEADLESS}"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ env.BROWSER }}-${{ env.TEST_ENV }}-${{ env.HEADLESS }}
+          path: |
+            target/surefire-reports/
+            target/extent-reports/
+          if-no-files-found: ignore
